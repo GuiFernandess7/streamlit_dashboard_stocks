@@ -6,14 +6,14 @@ import pandas as pd
 from repository import PortfolioRepository
 
 SEED_DATA = [
-    ("IVVB11", 38.0, 5863.0),
-    ("GOOGL34", 14.0, 2850.0),
-    ("TSMC34", 14.0, 1308.0),
-    ("JNJB34", 10.0, 838.0),
-    ("EXXO34", 8.0, 696.0),
-    ("CHVX34", 5.0, 497.0),
-    ("XINA11", 6.0, 481.0),
-    ("AVGO", 5.0, 728.0),
+    ("IVVB11", 38.0, 5863.0, 15),
+    ("GOGL34", 14.0, 2850.0, 22),
+    ("TSMC34", 14.0, 1308.0, 14),
+    ("JNJB34", 10.0, 838.0, 30),
+    ("EXXO34", 8.0, 696.0, 25),
+    ("CHVX34", 5.0, 497.0, 20),
+    ("XINA11", 6.0, 481.0, 86),
+    ("AVGO34", 5.0, 728.0, 29),
 ]
 
 
@@ -32,11 +32,12 @@ class SQLiteRepository(PortfolioRepository):
                 CREATE TABLE IF NOT EXISTS assets (
                     ticker TEXT PRIMARY KEY,
                     peso_alvo REAL NOT NULL,
-                    valor_alocado_total REAL NOT NULL
+                    valor_alocado_total REAL NOT NULL,
+                    quantidade INTEGER NOT NULL DEFAULT 0
                 )
                 """
             )
-            # Migração: renomeia coluna antiga se existir
+            # Migrações
             columns = [
                 row[1]
                 for row in conn.execute("PRAGMA table_info(assets)").fetchall()
@@ -46,19 +47,27 @@ class SQLiteRepository(PortfolioRepository):
                     "ALTER TABLE assets RENAME COLUMN valor_atual TO valor_alocado_total"
                 )
                 conn.commit()
+            if "quantidade" not in columns:
+                conn.execute(
+                    "ALTER TABLE assets ADD COLUMN quantidade INTEGER NOT NULL DEFAULT 0"
+                )
+                conn.commit()
 
             count = conn.execute("SELECT COUNT(*) FROM assets").fetchone()[0]
             if count == 0:
                 conn.executemany(
-                    "INSERT INTO assets (ticker, peso_alvo, valor_alocado_total) VALUES (?, ?, ?)",
+                    "INSERT INTO assets (ticker, peso_alvo, valor_alocado_total, quantidade) VALUES (?, ?, ?, ?)",
                     SEED_DATA,
                 )
                 conn.commit()
 
     def load(self) -> pd.DataFrame:
         with self._connect() as conn:
-            df = pd.read_sql_query("SELECT * FROM assets", conn)
-        df.columns = ["Ticker", "Peso Alvo (%)", "Valor Alocado (R$)"]
+            df = pd.read_sql_query(
+                "SELECT ticker, peso_alvo, valor_alocado_total, quantidade FROM assets",
+                conn,
+            )
+        df.columns = ["Ticker", "Peso Alvo (%)", "Valor Alocado (R$)", "Quantidade"]
         return df
 
     def save(self, df: pd.DataFrame) -> None:
@@ -66,18 +75,23 @@ class SQLiteRepository(PortfolioRepository):
             for _, row in df.iterrows():
                 conn.execute(
                     """
-                    UPDATE assets SET peso_alvo = ?, valor_alocado_total = ?
+                    UPDATE assets SET peso_alvo = ?, valor_alocado_total = ?, quantidade = ?
                     WHERE ticker = ?
                     """,
-                    (row["Peso Alvo (%)"], row["Valor Alocado (R$)"], row["Ticker"]),
+                    (
+                        row["Peso Alvo (%)"],
+                        row["Valor Alocado (R$)"],
+                        int(row["Quantidade"]),
+                        row["Ticker"],
+                    ),
                 )
             conn.commit()
 
-    def add_asset(self, ticker: str, peso: float, valor: float) -> None:
+    def add_asset(self, ticker: str, peso: float, valor: float, quantidade: int) -> None:
         with self._connect() as conn:
             conn.execute(
-                "INSERT OR IGNORE INTO assets (ticker, peso_alvo, valor_alocado_total) VALUES (?, ?, ?)",
-                (ticker, peso, valor),
+                "INSERT OR IGNORE INTO assets (ticker, peso_alvo, valor_alocado_total, quantidade) VALUES (?, ?, ?, ?)",
+                (ticker, peso, valor, quantidade),
             )
             conn.commit()
 

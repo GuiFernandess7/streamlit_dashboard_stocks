@@ -7,14 +7,14 @@ class PortfolioRepository(ABC):
 
     @abstractmethod
     def load(self) -> pd.DataFrame:
-        """Retorna DataFrame com colunas: Ticker, Peso Alvo (%), Valor Atual (R$)."""
+        """Retorna DataFrame com colunas: Ticker, Peso Alvo (%), Valor Alocado (R$), Quantidade."""
 
     @abstractmethod
     def save(self, df: pd.DataFrame) -> None:
         """Persiste o DataFrame (colunas editáveis) no banco."""
 
     @abstractmethod
-    def add_asset(self, ticker: str, peso: float, valor: float) -> None:
+    def add_asset(self, ticker: str, peso: float, valor: float, quantidade: int) -> None:
         """Insere um novo ativo."""
 
     @abstractmethod

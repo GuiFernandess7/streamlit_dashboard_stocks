@@ -10,7 +10,8 @@ MAPEAMENTO_TICKERS: dict[str, str] = {
     "EXXO34": "EXXO34.SA",
     "CHVX34": "CHVX34.SA",
     "XINA11": "XINA11.SA",
-    "AVGO34": "AVGO34.SA",
+    "AVGO": "AVGO34.SA",
+    "NVDC34": "NVDC34.SA"
 }
 
 
